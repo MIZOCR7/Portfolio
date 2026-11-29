@@ -87,6 +87,12 @@ How it works:
    `LOVE_SOFT_ANSWERS` and `LOVE_ADMIN_PASSWORD`. The shorter spellings
 (`LOVE_MESSAGE`, `LOVE_GREETING`, `LOVE_CLOSING`, `LOVE_SIGNATURE`, `TARGET_ALIAS`,
 `LOVE_SOFT_QUESTION`/`LOVE_SOFT_ANSWER`) are accepted too.
+
+Measured against the Live API: an ephemeral-token session that enables
+`proactivity.proactiveAudio` or `generationConfig.enableAffectiveDialog` completes its setup and
+then closes with `1007 invalid argument` on the first input (text or microphone audio), so the
+love agent never uses those fields and the browser opens the call with its own first turn
+(`clientContent`) to guarantee the greeting and the name question.
 2. Storage: **Storage → Create → KV (Upstash)** and connect it; `KV_REST_API_URL` and
    `KV_REST_API_TOKEN` are injected. The REST API is used directly with `fetch`, so there is
    no new dependency. Without KV the log works in memory per instance and resets on redeploy.

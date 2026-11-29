@@ -12,9 +12,11 @@ import { privateDirective } from './prompt.js'
 import { adminPage } from './adminPage.js'
 
 const VERIFY_WINDOW_S = 600
-const VERIFY_LIMIT = 8
-const LIVE_WINDOW_S = 300
-const LIVE_LIMIT = 3
+const VERIFY_LIMIT = 12
+/* A call that drops and is reopened costs a token each time, so the ceiling has
+   to leave room for a few retries. The client also stops retrying by itself. */
+const LIVE_WINDOW_S = 600
+const LIVE_LIMIT = 10
 
 function tooMany(res, retryAfter) {
   return sendJson(

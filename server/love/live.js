@@ -39,24 +39,39 @@ const VERIFY_TOOL = {
   },
 }
 
-function liveSetup({ unlocked, expressive }) {
-  const generationConfig = {
-    responseModalities: ['AUDIO'],
-    speechConfig: {
+/* Measured against the live API: a constrained (ephemeral-token) session that
+   carries `proactivity.proactiveAudio` or `generationConfig.enableAffectiveDialog`
+   accepts the setup and then closes with 1007 "invalid argument" on the first
+   input of any kind — text or microphone audio. Tools and the transcriptions are
+   safe. So the expressive fields stay off, and the browser opens the call with
+   its own first turn instead of relying on the model speaking unprompted.
+
+   Google also rejects an otherwise unsupported field with a bare 400, so the
+   token is minted from the richest safe setup down to a bare one. */
+const LADDER = [
+  { label: 'transcripts+voice', transcripts: true, voice: true },
+  { label: 'plain', transcripts: false, voice: true },
+  { label: 'default-voice', transcripts: false, voice: false },
+]
+
+function liveSetup({ unlocked, transcripts, voice }) {
+  const generationConfig = { responseModalities: ['AUDIO'] }
+  if (voice) {
+    generationConfig.speechConfig = {
       voiceConfig: { prebuiltVoiceConfig: { voiceName: LOVE_LIVE_VOICE } },
-    },
+    }
   }
-  if (expressive) generationConfig.enableAffectiveDialog = true
 
   const setup = {
     model: `models/${LOVE_LIVE_MODEL}`,
     generationConfig,
     systemInstruction: { parts: [{ text: loveLivePrompt({ unlocked }) }] },
     tools: [{ functionDeclarations: [VERIFY_TOOL] }],
-    inputAudioTranscription: {},
-    outputAudioTranscription: {},
   }
-  if (expressive) setup.proactivity = { proactiveAudio: true }
+  if (transcripts) {
+    setup.inputAudioTranscription = {}
+    setup.outputAudioTranscription = {}
+  }
   return setup
 }
 
@@ -67,6 +82,21 @@ export function getLoveLiveStatus() {
     voice: LOVE_LIVE_VOICE,
     transcripts: process.env.LIVE_TRANSCRIPTS === 'true',
   }
+}
+
+/* Google's error body is JSON with a readable message; anything else is cut so
+   a raw blob never reaches the browser. */
+function readableDetail(raw) {
+  const text = String(raw || '').trim()
+  if (!text) return ''
+  try {
+    const parsed = JSON.parse(text)
+    const message = parsed?.error?.message || parsed?.message
+    if (typeof message === 'string' && message.trim()) return message.trim().slice(0, 220)
+  } catch {
+    /* not JSON */
+  }
+  return text.replace(/\s+/g, ' ').slice(0, 220)
 }
 
 async function mint(setup) {
@@ -93,7 +123,6 @@ async function mint(setup) {
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
-    console.error('Love Live token error', res.status, detail.slice(0, 300))
     return { res, detail }
   }
   return { res, detail: '' }
@@ -108,29 +137,34 @@ export async function createLoveLiveToken({ unlocked = false } = {}) {
     )
   }
 
-  // Expressive audio is supported on the native-audio models; if the deployment
-  // pins a model that rejects those fields, the session still starts without them.
-  let attempt = await mint(liveSetup({ unlocked, expressive: true }))
-  if (attempt.res.status === 400) {
-    attempt = await mint(liveSetup({ unlocked, expressive: false }))
-  }
+  let status = 0
+  let detail = ''
 
-  if (!attempt.res.ok) {
-    if (attempt.res.status === 429) {
+  for (const rung of LADDER) {
+    const attempt = await mint(liveSetup({ unlocked, ...rung }))
+    if (attempt.res.ok) {
+      const data = await attempt.res.json().catch(() => null)
+      if (!data?.name) {
+        throw new LoveLiveError('The voice service returned no session token. Try again.', 502, 'live_token_missing')
+      }
+      if (rung.label !== LADDER[0].label) console.warn('Love Live token minted with reduced setup:', rung.label)
+      return {
+        token: data.name,
+        model: LOVE_LIVE_MODEL,
+        voice: rung.voice ? LOVE_LIVE_VOICE : null,
+        transcripts: Boolean(rung.transcripts),
+      }
+    }
+
+    status = attempt.res.status
+    detail = readableDetail(attempt.detail)
+    console.error('Love Live token error', status, rung.label, detail)
+    if (status === 429) {
       throw new LoveLiveError('The voice service is busy right now. Try again shortly.', 429, 'rate_limited')
     }
-    throw new LoveLiveError('The voice session could not start. Try again in a moment.', 502, 'live_token_error')
+    if (status !== 400 && status !== 404) break
   }
 
-  const data = await attempt.res.json().catch(() => null)
-  if (!data?.name) {
-    throw new LoveLiveError('The voice service returned no session token. Try again.', 502, 'live_token_missing')
-  }
-
-  return {
-    token: data.name,
-    model: LOVE_LIVE_MODEL,
-    voice: LOVE_LIVE_VOICE,
-    transcripts: process.env.LIVE_TRANSCRIPTS === 'true',
-  }
+  const suffix = detail ? ` Google says: ${detail}` : ''
+  throw new LoveLiveError(`The voice session could not start.${suffix}`, 502, 'live_token_error')
 }

@@ -188,6 +188,7 @@ export default function Love({ onOpenFolder }) {
   const liveRef = useRef(null)
   const levelsRef = useRef({ mic: 0, output: 0 })
   const retryRef = useRef(0)
+  const readyRef = useRef(false)
   const autoStart = useRef(false)
   const startRef = useRef(null)
   const transcriptsRef = useRef(false)
@@ -360,6 +361,7 @@ export default function Love({ onOpenFolder }) {
     event => {
       switch (event.type) {
         case 'ready':
+          readyRef.current = true
           setLive(prev => ({
             ...prev,
             status: 'listening',
@@ -405,8 +407,12 @@ export default function Love({ onOpenFolder }) {
           break
         case 'closed': {
           liveRef.current = null
+          readyRef.current = false
           const clean = event.code === 1000
-          if (!clean && retryRef.current < 2) {
+          /* Only reopen a call that had actually connected. Retrying a session
+             that never started just burns the token budget and ends in the
+             rate-limit message instead of the real reason. */
+          if (!clean && readyRef.current && retryRef.current < 1) {
             retryRef.current += 1
             autoStart.current = true
             setLive(prev => ({ ...prev, status: 'connecting', notice: 'The line dropped — reconnecting…' }))
@@ -416,7 +422,10 @@ export default function Love({ onOpenFolder }) {
           setLive(prev => ({
             ...prev,
             status: clean ? 'ended' : 'error',
-            error: clean ? null : 'The audio connection closed. You can start it again.',
+            code: clean ? null : `closed:${event.code}`,
+            error: clean
+              ? null
+              : `The audio connection closed${event.code ? ` (${event.code}${event.reason ? ` ${event.reason}` : ''})` : ''}. You can start it again.`,
             notice: '',
             line: '',
           }))
@@ -435,6 +444,7 @@ export default function Love({ onOpenFolder }) {
     // A reconnect keeps its place in the retry budget; a fresh tap starts over.
     if (autoStart.current) autoStart.current = false
     else retryRef.current = 0
+    readyRef.current = false
     userDraft.current = ''
     agentDraft.current = ''
     levelsRef.current = { mic: 0, output: 0 }
@@ -501,7 +511,9 @@ export default function Love({ onOpenFolder }) {
 
   const hint =
     live.status === 'connecting'
-      ? 'Allowing the microphone and the live voice session.'
+      ? elapsed >= 7
+        ? 'If your browser is asking for the microphone, choose Allow — the call cannot start without it.'
+        : 'Allowing the microphone and the live voice session.'
       : live.status === 'error'
         ? live.code === 'mic_denied'
           ? 'The browser blocked the microphone. Allow it from the address bar, then start again.'
