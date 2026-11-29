@@ -463,3 +463,44 @@ summary * {
 .desk-icon:focus-visible .desk-glyph {
   filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 10px rgba(10, 132, 255, 0.65));
 }
+
+/* the love app: the slow glow and the paper card */
+.love-glow {
+  background: radial-gradient(circle at center, rgba(224, 169, 126, 0.34), rgba(224, 169, 126, 0) 68%);
+  animation: love-breathe 9s ease-in-out infinite;
+}
+
+@keyframes love-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+.love-card {
+  box-shadow:
+    0 26px 60px -30px rgba(84, 48, 30, 0.45),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+}
+
+.dark .love-card {
+  box-shadow:
+    0 26px 64px -30px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+.love-paper {
+  background-image: radial-gradient(130% 110% at 0% 0%, rgba(224, 169, 126, 0.1), transparent 58%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .love-rise,
+  .love-glow {
+    animation: none !important;
+  }
+}

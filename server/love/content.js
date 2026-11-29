@@ -15,17 +15,23 @@ function paragraphs(raw) {
     .filter(Boolean)
 }
 
-function envValue(name) {
-  return String(process.env[name] || '').trim()
+/* The documented names come first; the shorter spellings are accepted too, so
+   a variable saved as LOVE_MESSAGE still lands on the page. */
+function pick(...names) {
+  for (const name of names) {
+    const value = String(process.env[name] || '').trim()
+    if (value) return value
+  }
+  return ''
 }
 
 export function privateContent() {
   return {
-    title: envValue('LOVE_TITLE_AR'),
-    greeting: envValue('LOVE_GREETING_AR'),
-    paragraphs: paragraphs(process.env.LOVE_MESSAGE_AR),
-    closing: envValue('LOVE_CLOSING_AR'),
-    signature: envValue('LOVE_SIGNATURE_AR'),
+    title: pick('LOVE_TITLE_AR', 'LOVE_TITLE'),
+    greeting: pick('LOVE_GREETING_AR', 'LOVE_GREETING'),
+    paragraphs: paragraphs(pick('LOVE_MESSAGE_AR', 'LOVE_MESSAGE')),
+    closing: pick('LOVE_CLOSING_AR', 'LOVE_CLOSING'),
+    signature: pick('LOVE_SIGNATURE_AR', 'LOVE_SIGNATURE'),
     intensity: loveIntensity(),
   }
 }
@@ -36,9 +42,9 @@ export function loveIntensity() {
 }
 
 export function softQuestion() {
-  return String(process.env.LOVE_SOFT_QUESTION || '').trim()
+  return String(process.env.LOVE_SOFT_QUESTION || process.env.LOVE_SOFT_Q || '').trim()
 }
 
 export function softAnswers() {
-  return splitList(process.env.LOVE_SOFT_ANSWERS)
+  return splitList(process.env.LOVE_SOFT_ANSWERS || process.env.LOVE_SOFT_ANSWER)
 }

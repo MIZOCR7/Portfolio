@@ -24,14 +24,14 @@ const LIVE_IDLE = {
   startedAt: 0,
 }
 
-function Heart({ className = 'h-9 w-9' }) {
+function Heart({ className = 'h-6 w-6' }) {
   return (
     <svg
       viewBox="0 0 32 32"
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.1"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -58,32 +58,116 @@ function MicIcon({ className = 'h-3.5 w-3.5' }) {
   )
 }
 
-/* The window shell: a warm wash over the normal macOS surface, so the app
+function UserIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="5.4" r="2.7" />
+      <path d="M2.8 14c.5-2.6 2.6-4.1 5.2-4.1s4.7 1.5 5.2 4.1" />
+    </svg>
+  )
+}
+
+function ArrowIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.6 8h10.2M8.6 3.8 12.8 8l-4.2 4.2" />
+    </svg>
+  )
+}
+
+function Spinner({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`${className} animate-spin`} fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.6" opacity="0.25" />
+      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/* The window shell: warm paper with one slow glow above the card, so the app
    still belongs to the desktop in light and dark. */
 function Shell({ children, dir = 'ltr', tone = 'light' }) {
   return (
-    <div dir={dir} className="relative h-full overflow-y-auto bg-[var(--win)]">
+    <div dir={dir} className="relative h-full overflow-x-hidden overflow-y-auto bg-[var(--win)]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
             tone === 'dark'
-              ? 'radial-gradient(120% 80% at 50% 0%, rgba(224,169,126,0.16), transparent 60%)'
-              : 'radial-gradient(120% 80% at 50% 0%, rgba(214,150,116,0.18), transparent 62%)',
+              ? 'radial-gradient(120% 85% at 50% 0%, rgba(224,169,126,0.14), transparent 62%)'
+              : 'radial-gradient(125% 85% at 50% -5%, rgba(214,150,116,0.20), transparent 64%)',
         }}
+      />
+      <div
+        aria-hidden="true"
+        className="love-glow pointer-events-none absolute inset-x-0 top-[-110px] mx-auto h-[300px] w-[340px] rounded-full blur-2xl"
       />
       <div className="relative flex min-h-full flex-col">{children}</div>
     </div>
   )
 }
 
+function Card({ children, className = '' }) {
+  return (
+    <div className={`love-card rounded-[22px] border border-[var(--line)] bg-[var(--win)] ${className}`}>
+      {children}
+    </div>
+  )
+}
+
+function Badge({ muted = false }) {
+  return (
+    <span
+      className={`flex h-[52px] w-[52px] items-center justify-center rounded-[17px] border ${
+        muted
+          ? 'border-[var(--line)] bg-[var(--win-2)] text-[var(--dim)]'
+          : 'border-[#c98b62]/30 bg-[linear-gradient(158deg,rgba(224,169,126,0.24),rgba(214,150,116,0.04))] text-[#b1795a] dark:text-[#e8b48c]'
+      }`}
+    >
+      <Heart className="h-[26px] w-[26px]" />
+    </span>
+  )
+}
+
+const eyebrow = 'text-[9.5px] font-semibold uppercase tracking-[0.32em] text-[var(--dim)]'
+const muted = 'text-[12.5px] leading-relaxed text-[var(--dim)]'
+const fieldWrap =
+  'flex items-center gap-2.5 rounded-[13px] border border-[var(--line)] bg-[var(--win-2)] px-3.5 py-3 transition focus-within:border-[#c98b62]/65 focus-within:ring-4 focus-within:ring-[#c98b62]/12'
+const fieldInput =
+  'w-full min-w-0 bg-transparent text-[14px] text-[var(--fg)] outline-none placeholder:text-[var(--dim)]/60'
 const primaryButton =
-  'inline-flex items-center justify-center gap-1.5 rounded-[9px] bg-[#1d1d1f] px-4 py-2 text-[12.5px] font-semibold text-white transition hover:brightness-125 disabled:opacity-40 dark:bg-[#f4f0ec] dark:text-[#1d1d1f]'
+  'inline-flex w-full items-center justify-center gap-2 rounded-[13px] bg-[#b1795a] px-4 py-3 text-[13px] font-semibold text-white transition hover:bg-[#9f6b4d] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-35 dark:bg-[#c98b62] dark:text-[#231512] dark:hover:bg-[#d69a72]'
 const quietButton =
-  'inline-flex items-center justify-center gap-1.5 rounded-[9px] border border-[var(--line)] bg-[var(--win-2)] px-4 py-2 text-[12.5px] font-medium text-[var(--fg)] transition hover:bg-[var(--hover)]'
-const fieldClass =
-  'w-full rounded-[9px] border border-[var(--line)] bg-[var(--win-2)] px-3 py-2 text-center text-[13.5px] text-[var(--fg)] outline-none transition focus:border-[#c98b62]/70 focus:ring-2 focus:ring-[#c98b62]/25'
+  'inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line)] bg-[var(--win-2)] px-3.5 py-2 text-[12px] font-medium text-[var(--fg)] transition hover:bg-[var(--hover)]'
+const textLink =
+  'text-[11.5px] text-[var(--dim)] underline decoration-[var(--line)] underline-offset-4 transition hover:text-[var(--fg)]'
+
+function explain(error) {
+  if (!error) return ''
+  if (error.code === 'rate_limited') return 'That is a lot of tries. Give it a few minutes.'
+  if (error.code === 'not_configured') return 'This corner is not switched on yet. Add the name and token variables in Vercel.'
+  if (error.code === 'empty_name') return 'A name is needed first.'
+  return error.message || 'Something went quiet just now. Try once more.'
+}
 
 export default function Love({ onOpenFolder }) {
   const [view, setView] = useState('gate')
@@ -191,11 +275,7 @@ export default function Love({ onOpenFolder }) {
         setView('fail')
       }
     } catch (err) {
-      setError(
-        err.code === 'rate_limited'
-          ? 'That is a lot of tries. Give it a few minutes and come back.'
-          : 'Something went quiet just now. Try once more.'
-      )
+      setError(explain(err))
     } finally {
       setBusy(false)
     }
@@ -214,8 +294,8 @@ export default function Love({ onOpenFolder }) {
       } else {
         setView('fail')
       }
-    } catch {
-      setError('That did not reach the page. Try once more.')
+    } catch (err) {
+      setError(explain(err))
     } finally {
       setBusy(false)
     }
@@ -433,7 +513,7 @@ export default function Love({ onOpenFolder }) {
   if (view === 'live') {
     return (
       <Shell tone="dark">
-        <div className="flex h-full flex-col bg-[#141013] text-white">
+        <div className="flex min-h-0 flex-1 flex-col bg-[#141013] text-white">
           <div className="flex flex-none items-center gap-2 px-4 pt-3">
             <span
               className={`h-[7px] w-[7px] rounded-full ${
@@ -449,14 +529,14 @@ export default function Love({ onOpenFolder }) {
             <button
               type="button"
               onClick={stopLive}
-              className="ml-auto rounded-[6px] border border-white/15 px-2.5 py-1 text-[10.5px] text-white/70 transition hover:bg-white/10 hover:text-white"
+              className="ml-auto rounded-[7px] border border-white/15 px-2.5 py-1 text-[10.5px] text-white/70 transition hover:bg-white/10 hover:text-white"
             >
               End conversation
             </button>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-5 text-center">
-            <div className="w-full max-w-[300px] overflow-hidden rounded-[14px] border border-[#e0a97e]/25 bg-[linear-gradient(180deg,#1b1418,#121013)] shadow-[inset_0_0_40px_rgba(224,169,126,0.07)]">
+            <div className="w-full max-w-[300px] overflow-hidden rounded-[16px] border border-[#e0a97e]/25 bg-[linear-gradient(180deg,#1b1418,#121013)] shadow-[inset_0_0_40px_rgba(224,169,126,0.07)]">
               <LiveWave levels={levelsRef} active={active} speaking={live.status === 'speaking'} />
             </div>
 
@@ -474,12 +554,12 @@ export default function Love({ onOpenFolder }) {
             ) : null}
 
             {live.error ? (
-              <div className="mt-4 max-w-[34ch] rounded-[9px] border border-[#ff6b5e]/25 bg-[#ff6b5e]/10 px-3 py-2.5">
+              <div className="mt-4 max-w-[34ch] rounded-[10px] border border-[#ff6b5e]/25 bg-[#ff6b5e]/10 px-3 py-2.5">
                 <p className="text-[11px] leading-relaxed text-[#ffc9c2]">{live.error}</p>
                 <button
                   type="button"
                   onClick={startLive}
-                  className="mt-2 rounded-[6px] border border-[#ffc9c2]/35 px-2.5 py-1 text-[10px] text-[#ffe3df] hover:bg-[#ff6b5e]/15"
+                  className="mt-2 rounded-[7px] border border-[#ffc9c2]/35 px-2.5 py-1 text-[10px] text-[#ffe3df] hover:bg-[#ff6b5e]/15"
                 >
                   Start the call again
                 </button>
@@ -490,7 +570,7 @@ export default function Love({ onOpenFolder }) {
               <button
                 type="button"
                 onClick={startLive}
-                className="mt-4 rounded-[6px] border border-[#e8b48c]/40 bg-[#e8b48c]/10 px-3 py-1.5 text-[10.5px] text-[#f3d0af] hover:bg-[#e8b48c]/20"
+                className="mt-4 rounded-[7px] border border-[#e8b48c]/40 bg-[#e8b48c]/10 px-3 py-1.5 text-[10.5px] text-[#f3d0af] hover:bg-[#e8b48c]/20"
               >
                 Call again
               </button>
@@ -518,62 +598,69 @@ export default function Love({ onOpenFolder }) {
   }
 
   if (view === 'letter' && content) {
+    const body = content.paragraphs || []
     return (
       <Shell dir="rtl">
-        <article className="mx-auto w-full max-w-[44ch] px-7 py-9 sm:py-10">
-          {content.title ? (
-            <p className="love-rise text-[9.5px] tracking-[0.34em] text-[#b1795a] dark:text-[#d9a37c]">
-              {content.title}
-            </p>
-          ) : null}
-          {content.greeting ? (
-            <h1 className="love-rise love-serif mt-3 text-[25px] leading-[1.5] tracking-[-0.01em]">
-              {content.greeting}
-            </h1>
-          ) : null}
+        <div className="mx-auto w-full max-w-[420px] px-4 py-5 sm:py-6">
+          <Card className="love-paper px-7 pb-7 pt-8">
+            {content.title ? <p className={`love-rise ${eyebrow}`}>{content.title}</p> : null}
+            {content.greeting ? (
+              <h1 className="love-rise love-serif mt-3 whitespace-pre-line text-[25px] leading-[1.55] text-[var(--fg)]">
+                {content.greeting}
+              </h1>
+            ) : null}
 
-          <div className="mt-5 space-y-4 text-[14.5px] leading-[1.95] text-[var(--fg)]/90">
-            {content.paragraphs.map((paragraph, index) => (
+            <div className="love-rise mt-4 flex items-center gap-2" style={{ animationDelay: '90ms' }}>
+              <span className="h-px flex-1 bg-[#c98b62]/25" />
+              <span className="text-[#c98b62]/70">
+                <Heart className="h-3 w-3" />
+              </span>
+              <span className="h-px flex-1 bg-[#c98b62]/25" />
+            </div>
+
+            <div className="mt-5 space-y-4 text-[14.5px] leading-[1.95] text-[var(--fg)]/90">
+              {body.map((paragraph, index) => (
+                <p
+                  key={paragraph.slice(0, 18) + index}
+                  className="love-rise whitespace-pre-line"
+                  style={{ animationDelay: `${120 + index * 110}ms` }}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            {content.closing ? (
               <p
-                key={paragraph.slice(0, 18) + index}
-                className="love-rise"
-                style={{ animationDelay: `${110 + index * 110}ms` }}
+                className="love-rise mt-6 whitespace-pre-line text-[14px] leading-[1.9] text-[var(--fg)]/85"
+                style={{ animationDelay: `${170 + body.length * 110}ms` }}
               >
-                {paragraph}
+                {content.closing}
               </p>
-            ))}
-          </div>
+            ) : null}
 
-          {content.closing ? (
-            <p
-              className="love-rise mt-6 text-[14px] leading-[1.9] text-[var(--fg)]/85"
-              style={{ animationDelay: `${160 + content.paragraphs.length * 110}ms` }}
-            >
-              {content.closing}
-            </p>
-          ) : null}
+            {content.signature ? (
+              <p
+                className="love-rise mt-5 whitespace-pre-line text-[12px] tracking-[0.04em] text-[var(--dim)]"
+                style={{ animationDelay: `${240 + body.length * 110}ms` }}
+              >
+                {content.signature}
+              </p>
+            ) : null}
 
-          {content.signature ? (
-            <p
-              className="love-rise mt-5 text-[11.5px] tracking-[0.06em] text-[var(--dim)]"
-              style={{ animationDelay: `${240 + content.paragraphs.length * 110}ms` }}
-            >
-              {content.signature}
-            </p>
-          ) : null}
+            <div className="mt-7 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={startLive} className={primaryButton}>
+                <MicIcon />
+                <span>تحدّث معي</span>
+                <span className="opacity-60">· Talk with me</span>
+              </button>
+            </div>
+          </Card>
 
-          <div className="mt-7 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={startLive} className={primaryButton}>
-              <MicIcon />
-              <span>Talk with me</span>
-              <span className="opacity-60">· تحدّث معي</span>
-            </button>
-          </div>
-
-          <p className="mt-5 text-[10.5px] leading-relaxed text-[var(--dim)]">
+          <p className="mt-3 text-center text-[10.5px] leading-relaxed text-[var(--dim)]">
             لا شيء مطلوب منكِ. يمكنكِ إغلاق هذه النافذة في أي وقت.
           </p>
-        </article>
+        </div>
       </Shell>
     )
   }
@@ -581,40 +668,49 @@ export default function Love({ onOpenFolder }) {
   if (view === 'soft') {
     return (
       <Shell>
-        <div className="flex flex-1 flex-col items-center justify-center px-8 py-10 text-center">
-          <span className="text-[#c98b62]">
-            <Heart className="h-6 w-6" />
-          </span>
-          <p className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.3em] text-[var(--dim)]">
-            One small question
-          </p>
-          <h1 dir="auto" className="love-serif mt-3 max-w-[30ch] text-[18px] leading-[1.7]">
-            {question}
-          </h1>
-          <form onSubmit={submitAnswer} className="mt-6 w-full max-w-[290px]">
-            <label className="sr-only" htmlFor="love-answer">
-              Your answer
-            </label>
-            <input
-              id="love-answer"
-              dir="auto"
-              value={answer}
-              onChange={e => setAnswer(e.target.value)}
-              autoComplete="off"
-              className={fieldClass}
-            />
-            <button type="submit" disabled={busy || !answer.trim()} className={`${primaryButton} mt-2.5 w-full`}>
-              {busy ? 'One moment…' : 'Answer'}
-            </button>
-          </form>
-          <button
-            type="button"
-            onClick={() => setView('fail')}
-            className="mt-4 text-[11px] text-[var(--dim)] underline decoration-[var(--line)] underline-offset-4"
-          >
-            Never mind
-          </button>
-          {error ? <p className="mt-3 text-[11.5px] text-[#c0564a] dark:text-[#ff9f9a]">{error}</p> : null}
+        <div className="flex flex-1 items-center justify-center px-6 py-8">
+          <Card className="w-full max-w-[350px] px-7 py-8">
+            <div className="flex justify-center">
+              <Badge />
+            </div>
+            <p className={`mt-5 text-center ${eyebrow}`}>One small question</p>
+            <h1 dir="auto" className="love-serif mt-3 text-center text-[18.5px] leading-[1.7] text-[var(--fg)]">
+              {question}
+            </h1>
+
+            <form onSubmit={submitAnswer} className="mt-6">
+              <label className="sr-only" htmlFor="love-answer">
+                Your answer
+              </label>
+              <div className={fieldWrap}>
+                <input
+                  id="love-answer"
+                  dir="auto"
+                  value={answer}
+                  onChange={e => setAnswer(e.target.value)}
+                  autoComplete="off"
+                  autoFocus
+                  className={fieldInput}
+                />
+              </div>
+              <button type="submit" disabled={busy || !answer.trim()} className={`${primaryButton} mt-2.5`}>
+                {busy ? <Spinner className="h-4 w-4" /> : null}
+                {busy ? 'Checking…' : 'Answer'}
+              </button>
+            </form>
+
+            {error ? (
+              <p className="mt-3 text-center text-[11.5px] leading-relaxed text-[#c0564a] dark:text-[#ff9f9a]">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="mt-4 text-center">
+              <button type="button" onClick={() => setView('fail')} className={textLink}>
+                Never mind
+              </button>
+            </div>
+          </Card>
         </div>
       </Shell>
     )
@@ -623,31 +719,45 @@ export default function Love({ onOpenFolder }) {
   if (view === 'fail') {
     return (
       <Shell>
-        <div className="flex flex-1 flex-col items-center justify-center px-8 py-10 text-center">
-          <span className="text-[var(--dim)]/70">
-            <Heart className="h-7 w-7" />
-          </span>
-          <h1 className="mt-4 max-w-[34ch] text-[15.5px] font-semibold leading-relaxed">
-            This little corner is a private invitation for someone else.
-          </h1>
-          <p className="mt-2 max-w-[36ch] text-[12.5px] leading-relaxed text-[var(--dim)]">
-            But you are very welcome to look around my work.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            <button type="button" onClick={() => onOpenFolder?.('projects')} className={quietButton}>
-              Projects
-            </button>
-            <button type="button" onClick={() => onOpenFolder?.('achievements')} className={quietButton}>
-              Achievements
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => setView('gate')}
-            className="mt-5 text-[11px] text-[var(--dim)] underline decoration-[var(--line)] underline-offset-4"
-          >
-            Back
-          </button>
+        <div className="flex flex-1 items-center justify-center px-6 py-8">
+          <Card className="w-full max-w-[350px] px-7 py-8 text-center">
+            <div className="flex justify-center">
+              <Badge muted />
+            </div>
+            <h1 className="love-serif mt-5 text-[21px] leading-snug text-[var(--fg)]">You are not on the list</h1>
+            <p className={`mt-2 ${muted}`}>
+              This little corner was made for one person only — and that name isn’t yours.
+            </p>
+
+            <div className="mt-5 flex items-center gap-2">
+              <span className="h-px flex-1 bg-[var(--line)]" />
+              <span className={eyebrow}>The rest is open</span>
+              <span className="h-px flex-1 bg-[var(--line)]" />
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={() => onOpenFolder?.('projects')} className={quietButton}>
+                Projects
+              </button>
+              <button type="button" onClick={() => onOpenFolder?.('achievements')} className={quietButton}>
+                Achievements
+              </button>
+            </div>
+
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setName('')
+                  setError('')
+                  setView('gate')
+                }}
+                className={textLink}
+              >
+                Try another name
+              </button>
+            </div>
+          </Card>
         </div>
       </Shell>
     )
@@ -655,39 +765,62 @@ export default function Love({ onOpenFolder }) {
 
   return (
     <Shell>
-      <div className="flex flex-1 flex-col items-center justify-center px-8 py-9 text-center">
-        <span className="text-[#c98b62]">
-          <Heart />
-        </span>
-        <p className="mt-4 text-[9.5px] font-semibold uppercase tracking-[0.32em] text-[var(--dim)]">Love</p>
-        <h1 className="love-serif mt-3 text-[23px] font-medium leading-tight tracking-[-0.01em]">
-          Type your name
-        </h1>
-        <p className="mt-2 max-w-[32ch] text-[12.5px] leading-relaxed text-[var(--dim)]">
-          A small, quiet corner of this desktop. One name is enough.
-        </p>
+      <div className="flex flex-1 items-center justify-center px-6 py-8">
+        <Card className="w-full max-w-[350px] px-7 py-8">
+          <div className="flex justify-center">
+            <Badge />
+          </div>
 
-        <form onSubmit={submitName} className="mt-6 w-full max-w-[290px]">
-          <label className="sr-only" htmlFor="love-name">
-            Your name
-          </label>
-          <input
-            id="love-name"
-            dir="auto"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Your name"
-            autoFocus
-            className={fieldClass}
-          />
-          <button type="submit" disabled={busy || !name.trim()} className={`${primaryButton} mt-2.5 w-full`}>
-            {busy ? 'One moment…' : 'Continue'}
-          </button>
-        </form>
+          <p className={`mt-5 text-center ${eyebrow}`}>Private</p>
+          <h1 className="love-serif mt-2 text-center text-[26px] leading-tight tracking-[-0.01em] text-[var(--fg)]">
+            Who’s asking?
+          </h1>
+          <p className={`mx-auto mt-2 max-w-[30ch] text-center ${muted}`}>
+            One name opens this corner of the desktop.
+          </p>
 
-        {error ? <p className="mt-3 max-w-[32ch] text-[11.5px] text-[#c0564a] dark:text-[#ff9f9a]">{error}</p> : null}
+          <form onSubmit={submitName} className="mt-6">
+            <label className="sr-only" htmlFor="love-name">
+              Your name
+            </label>
+            <div className={fieldWrap}>
+              <UserIcon className="h-4 w-4 shrink-0 text-[var(--dim)]" />
+              <input
+                id="love-name"
+                dir="auto"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="Your name"
+                autoFocus
+                className={fieldInput}
+              />
+            </div>
+
+            <button type="submit" disabled={busy || !name.trim()} className={`${primaryButton} mt-2.5`}>
+              {busy ? <Spinner className="h-4 w-4" /> : <ArrowIcon />}
+              {busy ? 'Checking…' : 'Continue'}
+            </button>
+          </form>
+
+          {error ? (
+            <p className="mt-3 text-center text-[11.5px] leading-relaxed text-[#c0564a] dark:text-[#ff9f9a]">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-5 flex items-center gap-2">
+            <span className="h-px flex-1 bg-[var(--line)]" />
+            <span className="text-[#c98b62]/60">
+              <Heart className="h-3 w-3" />
+            </span>
+            <span className="h-px flex-1 bg-[var(--line)]" />
+          </div>
+          <p className="mt-3 text-center text-[10.5px] leading-relaxed text-[var(--dim)]">
+            Only one name gets through. Every attempt is logged; nothing else is kept.
+          </p>
+        </Card>
       </div>
     </Shell>
   )

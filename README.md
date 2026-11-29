@@ -84,7 +84,9 @@ How it works:
    (Production and Preview). These are read at runtime by the functions; `.env` is not
    needed and is git-ignored. Fill `TARGET_NAME_AR`, `TARGET_NAME_EN`,
    `TARGET_ALIASES`, `LOVE_TOKEN_SECRET`, `LOVE_MESSAGE_AR`, `LOVE_SOFT_QUESTION`,
-   `LOVE_SOFT_ANSWERS` and `LOVE_ADMIN_PASSWORD`.
+   `LOVE_SOFT_ANSWERS` and `LOVE_ADMIN_PASSWORD`. The shorter spellings
+(`LOVE_MESSAGE`, `LOVE_GREETING`, `LOVE_CLOSING`, `LOVE_SIGNATURE`, `TARGET_ALIAS`,
+`LOVE_SOFT_QUESTION`/`LOVE_SOFT_ANSWER`) are accepted too.
 2. Storage: **Storage → Create → KV (Upstash)** and connect it; `KV_REST_API_URL` and
    `KV_REST_API_TOKEN` are injected. The REST API is used directly with `fetch`, so there is
    no new dependency. Without KV the log works in memory per instance and resets on redeploy.

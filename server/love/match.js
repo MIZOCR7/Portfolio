@@ -23,7 +23,7 @@ export function targetNames() {
   return [
     ...splitList(process.env.TARGET_NAME_AR),
     ...splitList(process.env.TARGET_NAME_EN),
-    ...splitList(process.env.TARGET_ALIASES),
+    ...splitList(process.env.TARGET_ALIASES || process.env.TARGET_ALIAS),
   ]
 }
 
