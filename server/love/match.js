@@ -6,6 +6,7 @@ import {
   similarity,
   skeleton,
   splitList,
+  stripLeadIns,
 } from './normalize.js'
 
 /* Confidence bands. Anything at or above PASS is accepted, between SOFT and
@@ -89,17 +90,30 @@ export function scoreName(input) {
   const norm = normalizeName(input)
   if (!norm) return { confidence: 0, reason: 'empty', normalized: '' }
 
+  const direct = scoreNormalized(norm)
+
+  /* "my name is Habiba" / "اسمي حبيبة" should score exactly as "Habiba" does. */
+  const trimmed = stripLeadIns(norm)
+  if (trimmed && trimmed !== norm) {
+    const without = scoreNormalized(trimmed)
+    if (without.confidence > direct.confidence) return { ...without, normalized: norm }
+  }
+
+  return { ...direct, normalized: norm }
+}
+
+function scoreNormalized(norm) {
   const target = buildTarget()
-  if (!target.full.length) return { confidence: 0, reason: 'not_configured', normalized: norm }
+  if (!target.full.length) return { confidence: 0, reason: 'not_configured' }
 
   const tokens = norm.split(' ')
   const joined = compact(norm)
 
   for (const variant of target.full) {
-    if (norm === variant.norm) return { confidence: 1, reason: 'exact', normalized: norm }
+    if (norm === variant.norm) return { confidence: 1, reason: 'exact' }
   }
   for (const variant of target.full) {
-    if (joined === compact(variant.norm)) return { confidence: 0.98, reason: 'exact', normalized: norm }
+    if (joined === compact(variant.norm)) return { confidence: 0.98, reason: 'exact' }
   }
 
   let best = 0
@@ -113,7 +127,7 @@ export function scoreName(input) {
         reason = match.reason
       }
     }
-    return { confidence: round(best), reason, normalized: norm }
+    return { confidence: round(best), reason }
   }
 
   /* Several words: the given name has to be in there, and the rest of the
@@ -131,7 +145,7 @@ export function scoreName(input) {
     }
   }
 
-  return { confidence: round(best), reason, normalized: norm }
+  return { confidence: round(best), reason }
 }
 
 function round(value) {

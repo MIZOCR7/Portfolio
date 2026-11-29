@@ -6,6 +6,12 @@ import LiveWave from '../components/LiveWave'
 
 const TOKEN_KEY = 'love-token'
 
+/* The first turn of every call. It makes the agent greet and ask for the name
+   even when the model does not speak proactively, so nobody reaches the voice
+   without being asked who they are. */
+const LOVE_OPENING =
+  'This is the start of the call. Open now: one short, warm greeting, and then ask her name. Ask nothing else before her answer.'
+
 const LIVE_IDLE = {
   status: 'idle',
   error: null,
@@ -365,6 +371,7 @@ export default function Love({ onOpenFolder }) {
     const session = new LiveSession({
       endpoint: '/api/love/live',
       headers: tokenRef.current ? { Authorization: `Bearer ${tokenRef.current}` } : {},
+      opening: LOVE_OPENING,
       onEvent: handleLiveEvent,
       onLevel: levels => {
         levelsRef.current = levels
@@ -514,12 +521,16 @@ export default function Love({ onOpenFolder }) {
     return (
       <Shell dir="rtl">
         <article className="mx-auto w-full max-w-[44ch] px-7 py-9 sm:py-10">
-          <p className="love-rise text-[9.5px] tracking-[0.34em] text-[#b1795a] dark:text-[#d9a37c]">
-            {content.title}
-          </p>
-          <h1 className="love-rise love-serif mt-3 text-[25px] leading-[1.5] tracking-[-0.01em]">
-            {content.greeting}
-          </h1>
+          {content.title ? (
+            <p className="love-rise text-[9.5px] tracking-[0.34em] text-[#b1795a] dark:text-[#d9a37c]">
+              {content.title}
+            </p>
+          ) : null}
+          {content.greeting ? (
+            <h1 className="love-rise love-serif mt-3 text-[25px] leading-[1.5] tracking-[-0.01em]">
+              {content.greeting}
+            </h1>
+          ) : null}
 
           <div className="mt-5 space-y-4 text-[14.5px] leading-[1.95] text-[var(--fg)]/90">
             {content.paragraphs.map((paragraph, index) => (

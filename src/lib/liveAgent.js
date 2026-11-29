@@ -74,11 +74,19 @@ function rms(analyser, buffer) {
 }
 
 export class LiveSession {
-  constructor({ onEvent = () => {}, onLevel = () => {}, endpoint = ENDPOINT, headers = {} } = {}) {
+  constructor({
+    onEvent = () => {},
+    onLevel = () => {},
+    endpoint = ENDPOINT,
+    headers = {},
+    opening = '',
+  } = {}) {
     this.onEvent = onEvent
     this.onLevel = onLevel
     this.endpoint = endpoint
     this.headers = headers || {}
+    this.opening = typeof opening === 'string' ? opening.trim() : ''
+    this.opened = false
     this.ws = null
     this.stream = null
     this.ctx = null
@@ -245,6 +253,13 @@ export class LiveSession {
         this.ready = true
         this.ctx?.resume().catch(() => {})
         this.onEvent({ type: 'ready', model: this.model, voice: this.voice || null })
+        /* A native-audio model only speaks on its own when proactive audio is
+           on; if the deployment fell back to a setup without it, the call
+           would sit silent. Sending the first turn guarantees the opening. */
+        if (this.opening && !this.opened) {
+          this.opened = true
+          this.sendClientTurn(this.opening)
+        }
         return
       }
       if (message.goAway) {
@@ -330,6 +345,21 @@ export class LiveSession {
     }
     this.sources.clear()
     this.nextStart = 0
+  }
+
+  sendClientTurn(text) {
+    const clean = typeof text === 'string' ? text.trim() : ''
+    if (!clean) return false
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false
+    this.ws.send(
+      JSON.stringify({
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text: clean.slice(0, 2000) }] }],
+          turnComplete: true,
+        },
+      })
+    )
+    return true
   }
 
   sendToolResponses(responses) {

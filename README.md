@@ -81,7 +81,8 @@ How it works:
 ### Setup on Vercel
 
 1. Copy the love section of `.env.example` into Vercel → Settings → Environment Variables
-   (and into `.env` for local work). Fill `TARGET_NAME_AR`, `TARGET_NAME_EN`,
+   (Production and Preview). These are read at runtime by the functions; `.env` is not
+   needed and is git-ignored. Fill `TARGET_NAME_AR`, `TARGET_NAME_EN`,
    `TARGET_ALIASES`, `LOVE_TOKEN_SECRET`, `LOVE_MESSAGE_AR`, `LOVE_SOFT_QUESTION`,
    `LOVE_SOFT_ANSWERS` and `LOVE_ADMIN_PASSWORD`.
 2. Storage: **Storage → Create → KV (Upstash)** and connect it; `KV_REST_API_URL` and
@@ -92,7 +93,12 @@ How it works:
    it in `TELEGRAM_CHAT_ID`.
 4. Redeploy, then open `/admin/love`.
 
-`LOVE_INTENSITY` takes `gentle`, `warm` (default) or `romantic`. `LIVE_TRANSCRIPTS` stays
+`LOVE_INTENSITY` takes `gentle`, `warm` or `romantic` (default). Every entry in
+`TARGET_ALIASES` counts exactly like `TARGET_NAME_AR` / `TARGET_NAME_EN`, and "my name is …"
+or "اسمي …" is understood. The page text and the spoken words come only from the env: an
+unset variable stays empty, nothing is invented. On a match the Live agent stops being a
+portfolio guide and speaks `LOVE_*_AR` in the first person, as you wrote it; every call
+opens with a greeting and the name question before anything else. `LIVE_TRANSCRIPTS` stays
 `false`; audio is never stored either way.
 
 ### Test plan (local, `npm run dev`)

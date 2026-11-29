@@ -91,6 +91,20 @@ export function skeleton(value) {
   return value.replace(/[aeiou]/g, '').replace(/h$/, '')
 }
 
+/* People say "my name is …" or "اسمي …" as often as the bare name, and the
+   voice agent sometimes passes the whole sentence through. */
+const LEAD_IN = /^(?:hello|hi|hey|salam|salaam|السلام عليكم|سلام|مرحبا|اهلا|my name is|my name s|the name is|name is|name s|this is|i am|im|it s|its|me is|انا|اسمي|معك|اتفضل)\s+/u
+
+export function stripLeadIns(norm) {
+  let out = norm
+  for (let i = 0; i < 3; i += 1) {
+    const next = out.replace(LEAD_IN, '').trim()
+    if (next === out) break
+    out = next
+  }
+  return out
+}
+
 export function splitList(value) {
   if (typeof value !== 'string') return []
   return value

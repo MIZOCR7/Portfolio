@@ -27,7 +27,8 @@ const VERIFY_TOOL = {
     properties: {
       name: {
         type: 'STRING',
-        description: 'The name exactly as the visitor said it.',
+        description:
+          'The name on its own, as the visitor said it — not the whole sentence, and without "my name is".',
       },
       answer: {
         type: 'STRING',

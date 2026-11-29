@@ -2,15 +2,10 @@ import { splitList } from './normalize.js'
 
 /* ─────────────────────────────────────────────────────────────
    The private words. Every string here comes from the server
-   environment: nothing in this file is bundled for the browser.
-   The placeholders below are intentional — fill the env vars in
-   Vercel and they disappear.
+   environment (Vercel -> Settings -> Environment Variables):
+   nothing in this file is bundled for the browser, and nothing
+   is invented as a fallback — an unset variable stays empty.
    ───────────────────────────────────────────────────────────── */
-
-const PLACEHOLDER_PARAGRAPHS = [
-  'هذا النص مؤقت. اكتب كلماتك في المتغيّر LOVE_MESSAGE_AR على الخادم، وستظهر هنا كما هي — فقرة بعد فقرة.',
-  'لا شيء هنا يطلب منكِ ردًّا. مجرّد مساحة هادئة تُركت لكِ.',
-]
 
 function paragraphs(raw) {
   if (typeof raw !== 'string') return []
@@ -20,21 +15,24 @@ function paragraphs(raw) {
     .filter(Boolean)
 }
 
+function envValue(name) {
+  return String(process.env[name] || '').trim()
+}
+
 export function privateContent() {
-  const body = paragraphs(process.env.LOVE_MESSAGE_AR)
   return {
-    title: process.env.LOVE_TITLE_AR || 'مساحة صغيرة',
-    greeting: process.env.LOVE_GREETING_AR || 'أهلًا بكِ هنا.',
-    paragraphs: body.length ? body : PLACEHOLDER_PARAGRAPHS,
-    closing: process.env.LOVE_CLOSING_AR || 'لا شيء مطلوب منكِ. كوني بخير فقط.',
-    signature: process.env.LOVE_SIGNATURE_AR || '',
+    title: envValue('LOVE_TITLE_AR'),
+    greeting: envValue('LOVE_GREETING_AR'),
+    paragraphs: paragraphs(process.env.LOVE_MESSAGE_AR),
+    closing: envValue('LOVE_CLOSING_AR'),
+    signature: envValue('LOVE_SIGNATURE_AR'),
     intensity: loveIntensity(),
   }
 }
 
 export function loveIntensity() {
-  const value = String(process.env.LOVE_INTENSITY || 'warm').toLowerCase()
-  return ['gentle', 'warm', 'romantic'].includes(value) ? value : 'warm'
+  const value = String(process.env.LOVE_INTENSITY || 'romantic').toLowerCase()
+  return ['gentle', 'warm', 'romantic'].includes(value) ? value : 'romantic'
 }
 
 export function softQuestion() {
