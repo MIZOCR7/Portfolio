@@ -37,8 +37,11 @@ function answerMatches(answer) {
     const left = romanize(given)
     const right = romanize(expected)
     if (left && left === right) return true
-    if (skeleton(left) && skeleton(left) === skeleton(right)) return true
-    return similarity(left, right) >= 0.82
+    /* A two-letter skeleton matches half the dictionary (cat / cut), so it only
+       counts as the same word when there are three consonants to agree on. */
+    if (skeleton(left).length >= 3 && skeleton(left) === skeleton(right)) return true
+    const shortest = Math.min(left.length, right.length)
+    return similarity(left, right) >= (shortest <= 3 ? 0.95 : 0.82)
   })
 }
 

@@ -69,15 +69,52 @@ function dropH(value) {
   return value.length >= 3 && value.startsWith('h') ? value.slice(1) : ''
 }
 
+/* Words half the internet uses for anyone. They open nothing, whatever the
+   environment says, because everyone can type them. */
+const GENERIC = new Set([
+  'baby',
+  'babes',
+  'babe',
+  'love',
+  'luv',
+  'habibti',
+  'hbibti',
+  'habibi',
+  'hbibi',
+  'بيبى',
+  'بيبي',
+  'حبيبتي',
+  'حبيبتى',
+  'حبيبي',
+  'حب',
+  'يا',
+  'ya',
+])
+
+function isGeneric(token) {
+  return GENERIC.has(token) || GENERIC.has(romanize(token))
+}
+
 function tokenScore(left, right) {
   let score = similarity(left, right)
   const leftSkeleton = skeleton(left)
   const rightSkeleton = skeleton(right)
-  /* Two consonants or more agreeing is how nicknames are made; a single one is
-     noise (Ali / Ola). */
+  /* Two consonants or more agreeing is how nicknames are made (beba → حبيبة);
+     a single one is noise (Ali / Ola). */
   const sameSkeleton = leftSkeleton.length >= 2 && leftSkeleton === rightSkeleton
   if (sameSkeleton) score = Math.max(score, 0.95)
-  else if (leftSkeleton && levenshtein(leftSkeleton, rightSkeleton) <= 1) score = Math.max(score, 0.88)
+  else if (
+    /* One consonant of difference only counts when there are at least three of
+       them to compare. With two, "Abeer" and "Habiba" collapse into the same
+       pair and a stranger walks in. */
+    leftSkeleton.length >= 3 &&
+    rightSkeleton.length >= 3 &&
+    leftSkeleton[0] === rightSkeleton[0] &&
+    levenshtein(leftSkeleton, rightSkeleton) <= 1 &&
+    score >= 0.7
+  ) {
+    score = Math.max(score, 0.88)
+  }
 
   /* Jaro is generous with short strings: "Mariam" and "Habiba" share three
      letters and score 0.67. Names that do not even begin with the same sound
@@ -135,8 +172,11 @@ function scoreNormalized(norm) {
   const target = buildTarget()
   if (!target.full.length) return { confidence: 0, reason: 'not_configured' }
 
-  const tokens = norm.split(' ')
+  const tokens = norm.split(' ').filter(token => !isGeneric(token))
   const joined = compact(norm)
+
+  /* "baby", "حبيبتي", "love" — nothing about them points at one person. */
+  if (!tokens.length) return { confidence: 0, reason: 'generic' }
 
   for (const variant of target.full) {
     if (norm === variant.norm) return { confidence: 1, reason: 'exact' }
