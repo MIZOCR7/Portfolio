@@ -1,11 +1,11 @@
 import { requestContext, clientIp } from './context.js'
-import { privateContent, softAnswers, softQuestion } from './content.js'
+import { privateContent, liveMessage, softAnswers, softQuestion } from './content.js'
 import { delay, header, methodNotAllowed, readBody, sendHtml, sendJson } from './http.js'
-import { isConfigured, JUDGE_FLOOR, PASS, round, scoreName, shouldAskJudge, SOFT } from './match.js'
+import { isConfigured, JUDGE_FLOOR, PASS, round, scoreName, shouldAskJudge, SOFT, targetNames } from './match.js'
 import { judgeName } from './judge.js'
 import { compact, normalizeName, romanize, similarity, skeleton } from './normalize.js'
 import { notifyClose, notifyLivePrivate, notifyMatch, telegramConfigured } from './notify.js'
-import { hitRateLimit, readAll, recordAttempt, recordEvent, recordVisit, storeKind } from './store.js'
+import { hitRateLimit, readAll, recordAttempt, recordEvent, recordVisit, storageReport, storeKind } from './store.js'
 import { bearer, issueToken, readToken, tokenConfigured, TOKEN_TTL_MS } from './token.js'
 import { createLoveLiveToken, getLoveLiveStatus, LoveLiveError } from './live.js'
 import { privateDirective } from './prompt.js'
@@ -89,7 +89,8 @@ export async function handleVerify(req, res) {
   if (!isConfigured() || !tokenConfigured()) {
     return sendJson(res, 503, {
       error: 'not_configured',
-      message: 'This page is not set up yet. Add TARGET_ALIASES and LOVE_TOKEN_SECRET in Vercel.',
+      message:
+        'This page is not set up yet. Add TARGET_ALIASES and a token secret (LOVE_TOKEN_SECRET or JWT_SECRET) in Vercel.',
     })
   }
 
@@ -237,8 +238,12 @@ export async function handleTrack(req, res) {
   return sendJson(res, 204, {})
 }
 
+function adminPassword() {
+  return process.env.LOVE_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || process.env.LOVE_ADMIN_PASS || ''
+}
+
 function passwordOk(req) {
-  const expected = process.env.LOVE_ADMIN_PASSWORD || ''
+  const expected = adminPassword()
   if (!expected) return false
   const given = header(req, 'x-love-admin-password')
   if (!given || given.length !== expected.length) return false
@@ -247,16 +252,38 @@ function passwordOk(req) {
   return diff === 0
 }
 
+/* Nothing secret here: just which pieces are detected in the environment, so a
+   misnamed variable shows up as "missing" instead of as a silent empty page. */
+function envReport() {
+  const missing = []
+  if (!isConfigured()) missing.push('TARGET_NAME_AR / TARGET_NAME_EN / TARGET_ALIASES')
+  if (!tokenConfigured()) missing.push('LOVE_TOKEN_SECRET (or JWT_SECRET)')
+  if (!adminPassword()) missing.push('LOVE_ADMIN_PASSWORD (or ADMIN_PASSWORD)')
+  if (!privateContent().paragraphs.length) missing.push('LOVE_MESSAGE_AR (or LOVE_MESSAGE_PAGE)')
+  if (!softQuestion()) missing.push('LOVE_SOFT_QUESTION (or SOFT_QUESTION) — optional')
+  return {
+    missing,
+    aliases: targetNames().length,
+    tokenSecret: tokenConfigured(),
+    adminPassword: Boolean(adminPassword()),
+    pageMessage: privateContent().paragraphs.length > 0,
+    liveMessage: Boolean(liveMessage()),
+    softQuestion: Boolean(softQuestion()),
+    telegram: telegramConfigured(),
+    ...storageReport(),
+  }
+}
+
 export async function handleAdmin(req, res) {
   if (req.method !== 'GET') return methodNotAllowed(res, 'GET')
   const wantsJson = header(req, 'accept').includes('application/json') || header(req, 'x-love-admin-password')
 
   if (!wantsJson) return sendHtml(res, 200, adminPage())
 
-  if (!process.env.LOVE_ADMIN_PASSWORD) {
+  if (!adminPassword()) {
     return sendJson(res, 503, {
       error: 'not_configured',
-      message: 'Set LOVE_ADMIN_PASSWORD in Vercel to open this page.',
+      message: 'Set LOVE_ADMIN_PASSWORD (or ADMIN_PASSWORD) in Vercel to open this page.',
     })
   }
 
@@ -273,5 +300,6 @@ export async function handleAdmin(req, res) {
     judgeFloor: JUDGE_FLOOR,
     transcripts: process.env.LIVE_TRANSCRIPTS === 'true',
     targetConfigured: isConfigured(),
+    env: envReport(),
   })
 }

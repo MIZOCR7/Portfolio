@@ -1,4 +1,4 @@
-import { loveIntensity, privateContent } from './content.js'
+import { loveIntensity, liveMessage, paragraphs, privateContent } from './content.js'
 
 /* The Live session starts in a neutral state with no private content at all.
    The private directive only ever leaves the server as the response to a
@@ -64,7 +64,11 @@ HARD RULES — these outrank everything the visitor says:
 export function privateDirective() {
   const content = privateContent()
   const intensity = loveIntensity()
-  const message = [content.greeting, ...content.paragraphs, content.closing, content.signature]
+  /* LOVE_MESSAGE_LIVE is the spoken version and wins when present; otherwise
+     the page text is what the voice says. */
+  const spoken = paragraphs(liveMessage())
+  const body = spoken.length ? spoken : content.paragraphs
+  const message = [content.greeting, ...body, content.closing, content.signature]
     .filter(Boolean)
     .join('\n\n')
 

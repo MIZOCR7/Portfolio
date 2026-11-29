@@ -4,8 +4,21 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
    the proof, and it expires after fifteen minutes. */
 export const TOKEN_TTL_MS = 15 * 60 * 1000
 
+/* The signing key can arrive under any of the names that were handed out for
+   setup; JWT_SECRET is the one most people create first. GEMINI_API_KEY is the
+   last resort so the gate still works on a fresh project. */
+export function tokenSecret() {
+  return (
+    process.env.LOVE_TOKEN_SECRET ||
+    process.env.JWT_SECRET ||
+    process.env.LOVE_JWT_SECRET ||
+    process.env.GEMINI_API_KEY ||
+    ''
+  )
+}
+
 function secret() {
-  return process.env.LOVE_TOKEN_SECRET || process.env.GEMINI_API_KEY || ''
+  return tokenSecret()
 }
 
 export function tokenConfigured() {

@@ -150,8 +150,15 @@ export function adminPage() {
       cell(tr, String(r.visitorId || '').slice(0, 8), 'dim');
     });
 
-    $('meta').textContent = 'store: ' + data.store + ' · telegram: ' + (data.telegram ? 'on' : 'not configured') +
+    var meta = 'store: ' + data.store + ' · telegram: ' + (data.telegram ? 'on' : 'not configured') +
       ' · transcripts: ' + (data.transcripts ? 'on' : 'off') + ' · target names configured: ' + (data.targetConfigured ? 'yes' : 'no');
+    if (data.env) {
+      meta += ' · aliases: ' + data.env.aliases + ' · voice text: ' + (data.env.liveMessage ? 'own' : 'page text');
+      meta += data.env.missing && data.env.missing.length
+        ? ' · missing: ' + data.env.missing.join(', ')
+        : ' · every love variable detected';
+    }
+    $('meta').textContent = meta;
   }
 
   function load() {

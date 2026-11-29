@@ -15,7 +15,7 @@ export function requestContext(req) {
   return {
     ip,
     ipHash: createHash('sha256')
-      .update(`${process.env.LOVE_TOKEN_SECRET || 'love'}:${ip}`)
+      .update(`${process.env.LOVE_TOKEN_SECRET || process.env.JWT_SECRET || 'love'}:${ip}`)
       .digest('hex')
       .slice(0, 12),
     city: decodeHeader(header('x-vercel-ip-city')) || 'unknown',
