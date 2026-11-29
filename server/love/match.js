@@ -62,26 +62,55 @@ export function buildTarget() {
   return target
 }
 
+/* Arabic nicknames often drop the first ح/ه: حبيبة becomes "Beba", "Biba",
+   "Abiba". Dropping that letter from either side lets the rest of the word
+   decide instead of an initial a nickname no longer shares. */
+function dropH(value) {
+  return value.length >= 3 && value.startsWith('h') ? value.slice(1) : ''
+}
+
+function tokenScore(left, right) {
+  let score = similarity(left, right)
+  const leftSkeleton = skeleton(left)
+  const rightSkeleton = skeleton(right)
+  /* Two consonants or more agreeing is how nicknames are made; a single one is
+     noise (Ali / Ola). */
+  const sameSkeleton = leftSkeleton.length >= 2 && leftSkeleton === rightSkeleton
+  if (sameSkeleton) score = Math.max(score, 0.95)
+  else if (leftSkeleton && levenshtein(leftSkeleton, rightSkeleton) <= 1) score = Math.max(score, 0.88)
+
+  /* Jaro is generous with short strings: "Mariam" and "Habiba" share three
+     letters and score 0.67. Names that do not even begin with the same sound
+     are almost never the same name — unless their consonants already agree. */
+  if (!sameSkeleton && left[0] !== right[0]) score *= 0.6
+
+  // Very short fragments are too easy to hit by accident.
+  if (Math.min(left.length, right.length) < 3) score = Math.min(score, 0.8)
+  return score
+}
+
 function compareToken(a, b) {
   const left = romanize(a)
   const right = romanize(b)
   if (!left || !right) return { score: 0, reason: 'empty' }
   if (left === right) return { score: 1, reason: 'exact' }
 
-  let score = similarity(left, right)
-  const leftSkeleton = skeleton(left)
-  const rightSkeleton = skeleton(right)
-  if (leftSkeleton && leftSkeleton === rightSkeleton) score = Math.max(score, 0.93)
-  else if (leftSkeleton && levenshtein(leftSkeleton, rightSkeleton) <= 1) score = Math.max(score, 0.88)
+  let best = tokenScore(left, right)
+  let reason = 'fuzzy'
 
-  /* Jaro is generous with short strings: "Mariam" and "Habiba" share three
-     letters and score 0.67. Names that do not even begin with the same sound
-     are almost never the same name. */
-  if (left[0] !== right[0]) score *= 0.6
+  for (const [one, other] of [
+    [dropH(left), right],
+    [left, dropH(right)],
+  ]) {
+    if (!one || !other) continue
+    const alt = tokenScore(one, other)
+    if (alt > best) {
+      best = alt
+      reason = 'nickname'
+    }
+  }
 
-  // Very short fragments are too easy to hit by accident.
-  if (Math.min(left.length, right.length) < 3) score = Math.min(score, 0.8)
-  return { score, reason: 'fuzzy' }
+  return { score: best, reason }
 }
 
 /* Returns { confidence, reason } for a free-text name. Pure and synchronous,

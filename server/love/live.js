@@ -5,7 +5,26 @@ import { loveLivePrompt } from './prompt.js'
    prompt and the single tool the agent may call. */
 export const LOVE_LIVE_MODEL =
   process.env.LOVE_LIVE_MODEL || process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live'
-export const LOVE_LIVE_VOICE = process.env.LOVE_LIVE_VOICE || 'Aoede'
+/* Ziad speaks this call himself, so the voice is male. `Puck` is a young, warm
+   male prebuilt voice; the old female default (Aoede) and the other female
+   voices are mapped away so an env value copied from older notes cannot bring a
+   woman's voice back. */
+const MALE_VOICE = 'Puck'
+const FEMALE_VOICES = new Set(['aoede', 'kore', 'leda', 'zephyr', 'callirrhoe', 'autonoe', 'despina', 'erinome', 'laomedeia', 'achernar', 'pulcherrima', 'sulafat', 'vindemiatrix'])
+
+function resolveVoice() {
+  const raw = String(process.env.LOVE_LIVE_VOICE || process.env.LOVE_VOICE || '').trim()
+  if (!raw) return MALE_VOICE
+  const lower = raw.toLowerCase()
+  if (['male', 'man', 'm', 'رجل', 'ولد'].includes(lower)) return MALE_VOICE
+  if (FEMALE_VOICES.has(lower)) {
+    console.warn(`Love Live voice "${raw}" is a female voice; using the male voice ${MALE_VOICE} instead.`)
+    return MALE_VOICE
+  }
+  return raw
+}
+
+export const LOVE_LIVE_VOICE = resolveVoice()
 
 const SESSION_MS = 30 * 60 * 1000
 const START_WINDOW_MS = 60 * 1000
@@ -80,6 +99,7 @@ export function getLoveLiveStatus() {
     configured: Boolean(process.env.GEMINI_API_KEY),
     model: LOVE_LIVE_MODEL,
     voice: LOVE_LIVE_VOICE,
+    language: 'ar-EG',
     transcripts: process.env.LIVE_TRANSCRIPTS === 'true',
   }
 }

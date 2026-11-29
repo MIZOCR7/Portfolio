@@ -47,6 +47,11 @@ const ARABIC_LATIN = {
   ء: '',
 }
 
+/* Franco/Arabizi digits stand for Arabic letters: 7abiba = habiba, 3omr = omr,
+   9 = ص, 5 = خ. Reading them as the letter keeps a name comparable however it
+   was typed on a phone. */
+const ARABIZI = { 2: 'a', 3: 'a', 4: 'th', 5: 'k', 6: 't', 7: 'h', 8: 'g', 9: 's' }
+
 function latinFold(value) {
   return value
     .replace(/ee|ie|ei/g, 'i')
@@ -80,15 +85,21 @@ export function romanize(value) {
   let out = ''
   for (const char of value.normalize('NFKC').toLowerCase()) {
     if (ARABIC_LATIN[char] !== undefined) out += ARABIC_LATIN[char]
+    else if (ARABIZI[char] !== undefined) out += ARABIZI[char]
     else if (/[a-z0-9]/.test(char)) out += char
     else if (/\s/.test(char)) out += ' '
   }
   return latinFold(out.replace(/\s+/g, ' ').trim())
 }
 
-/* Vowel-free skeleton: Habiba, Habeeba and Hbiba all reduce to "hbb". */
+/* Vowel-free skeleton: Habiba, Habeeba and Hbiba all reduce to "hbb".
+   `y` is folded into `i` first, so the Arabic spelling حبيبة (hbybh) and the
+   Latin one (habiba) meet at the same skeleton. */
 export function skeleton(value) {
-  return value.replace(/[aeiou]/g, '').replace(/h$/, '')
+  return value
+    .replace(/y/g, 'i')
+    .replace(/[aeiou]/g, '')
+    .replace(/h$/, '')
 }
 
 /* People say "my name is …" or "اسمي …" as often as the bare name, and the

@@ -10,7 +10,7 @@ const TOKEN_KEY = 'love-token'
    even when the model does not speak proactively, so nobody reaches the voice
    without being asked who they are. */
 const LOVE_OPENING =
-  'This is the start of the call. Open now: one short, warm greeting, and then ask her name. Ask nothing else before her answer.'
+  'This is the start of the call. Begin speaking Egyptian Arabic from your very first word, in the male voice, as Ziad: one short warm Arabic greeting, then ask her name in Arabic. Ask nothing else before her answer, and do not greet in English.'
 
 const LIVE_IDLE = {
   status: 'idle',
@@ -520,7 +520,7 @@ export default function Love({ onOpenFolder }) {
           : live.code === 'missing_key'
             ? 'The voice session is not configured on this deployment.'
             : 'You can start the call again whenever you like.'
-        : 'Speak naturally, in Arabic or English. You can end the call at any moment.'
+        : 'Speak naturally — Arabic or English is fine, and the voice answers in Arabic. You can end the call at any moment.'
 
   if (view === 'live') {
     return (

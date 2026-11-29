@@ -64,15 +64,19 @@ How it works:
 
 - `POST /api/love/verify` normalises the typed name (diacritics, tatweel, أ/إ/آ→ا, ة→ه,
   ى→ي, punctuation, spaces), compares it against the aliases, then against a token-level
-  fuzzy score with Arabic↔Latin transliteration skeletons. Ambiguous names go to Gemini with
+  fuzzy score with Arabic↔Latin transliteration skeletons, consonant skeletons that ignore the
+  dropped initial ح (Beba, Biba, Abiba = Habiba), and franco/Arabizi digits (7abiba = habiba).
+  Ambiguous names go to Gemini with
   `temperature: 0` and a JSON schema; the typed text is fenced as untrusted data. At ≥0.85 the
   visitor gets a 15-minute HMAC token, 0.55–0.85 gets one gentle question from env, below that
   a friendly invitation-only page. Rate limit: 8 tries / 10 minutes per IP.
 - `GET /api/love/content` returns the private page text **and** the private voice directive,
   only with a valid token.
 - `POST /api/love/live` mints a one-use Gemini Live token locked to the neutral prompt and the
-  `verify_name` tool. The Live agent asks for the name, calls `verify_name`, and only a match
-  returns the private Arabic directive — the visitor cannot talk it into revealing anything.
+  `verify_name` tool. The call opens in Egyptian Arabic from the first word, in a male voice
+  (`LOVE_LIVE_VOICE`, default `Puck`), greets first, then asks the name in Arabic. The Live agent
+  calls `verify_name` (page and voice share the same matching), and only a match returns the
+  private Arabic directive — the visitor cannot talk it into revealing anything.
 - `POST /api/love/track` records anonymous visits and app opens; `/admin/love` needs
   `LOVE_ADMIN_PASSWORD` and shows the visit log, every attempt and the counts.
 - Matches, private Live calls and near misses go to Telegram. The About window carries the
