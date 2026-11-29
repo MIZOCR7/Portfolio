@@ -4,6 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 import { askGemini, getAgentStatus } from './server/agent.js'
 import { createLiveToken, getLiveStatus } from './server/live.js'
 import { getYouTubeStatus, searchYouTube } from './server/youtube.js'
+import {
+  handleAdmin,
+  handleContent,
+  handleLoveLive,
+  handleTrack,
+  handleVerify,
+} from './server/love/handlers.js'
 
 /* Local stand-ins for the Vercel functions so `npm run dev` can exercise the
    AI terminal and the Gemini Live call without deploying. The key stays in
@@ -12,6 +19,41 @@ function agentApi() {
   return {
     name: 'ziad-agent-api',
     configureServer(server: { middlewares: { use: (path: string, fn: Function) => void } }) {
+      /* The private love app: the same handlers Vercel runs, so `npm run dev`
+         exercises the name gate, the token flow and the admin page. */
+      const loveRoutes: Array<[string, (req: unknown, res: unknown) => unknown]> = [
+        ['/api/love/verify', handleVerify],
+        ['/api/love/content', handleContent],
+        ['/api/love/live', handleLoveLive],
+        ['/api/love/track', handleTrack],
+        ['/api/love/admin', handleAdmin],
+        ['/admin/love', handleAdmin],
+      ]
+      for (const [path, handler] of loveRoutes) {
+        server.middlewares.use(path, async (req: unknown, res: unknown) => {
+          const response = res as {
+            headersSent?: boolean
+            statusCode: number
+            setHeader: (name: string, value: string) => void
+            end: (body: string) => void
+          }
+          try {
+            await handler(req, res)
+          } catch (error) {
+            if (!response.headersSent) {
+              response.statusCode = 500
+              response.setHeader('Content-Type', 'application/json; charset=utf-8')
+              response.end(
+                JSON.stringify({
+                  error: 'server_error',
+                  message: error instanceof Error ? error.message : 'Unexpected error.',
+                })
+              )
+            }
+          }
+        })
+      }
+
       server.middlewares.use('/api/chat', async (req: any, res: any) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.setHeader('Cache-Control', 'no-store, max-age=0')
@@ -127,6 +169,9 @@ export default defineConfig(({ mode }) => {
   if (env.GEMINI_LIVE_MODEL) process.env.GEMINI_LIVE_MODEL = env.GEMINI_LIVE_MODEL
   if (env.GEMINI_LIVE_VOICE) process.env.GEMINI_LIVE_VOICE = env.GEMINI_LIVE_VOICE
   if (env.YOUTUBE_API_KEY) process.env.YOUTUBE_API_KEY = env.YOUTUBE_API_KEY
+  for (const [key, value] of Object.entries(env)) {
+    if (/^(LOVE_|TARGET_|TELEGRAM_|KV_REST_API|UPSTASH_)/.test(key) && value) process.env[key] = value
+  }
 
   return {
     base: './',

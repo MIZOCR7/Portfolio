@@ -74,9 +74,11 @@ function rms(analyser, buffer) {
 }
 
 export class LiveSession {
-  constructor({ onEvent = () => {}, onLevel = () => {} } = {}) {
+  constructor({ onEvent = () => {}, onLevel = () => {}, endpoint = ENDPOINT, headers = {} } = {}) {
     this.onEvent = onEvent
     this.onLevel = onLevel
+    this.endpoint = endpoint
+    this.headers = headers || {}
     this.ws = null
     this.stream = null
     this.ctx = null
@@ -147,9 +149,9 @@ export class LiveSession {
 
     let token
     try {
-      const res = await fetch(ENDPOINT, {
+      const res = await fetch(this.endpoint, {
         method: 'POST',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...this.headers },
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) {
@@ -249,6 +251,10 @@ export class LiveSession {
         this.onEvent({ type: 'ending' })
         return
       }
+      if (message.toolCall) {
+        this.onEvent({ type: 'tool-call', calls: message.toolCall.functionCalls || [] })
+        return
+      }
       if (message.serverContent) this.handleContent(message.serverContent)
     }
 
@@ -324,6 +330,13 @@ export class LiveSession {
     }
     this.sources.clear()
     this.nextStart = 0
+  }
+
+  sendToolResponses(responses) {
+    if (!Array.isArray(responses) || !responses.length) return false
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false
+    this.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }))
+    return true
   }
 
   sendText(text) {

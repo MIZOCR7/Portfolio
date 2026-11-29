@@ -140,6 +140,10 @@ export default function About({ onOpenApp }) {
             Résumé
           </button>
         </div>
+
+        <p className="border-t border-[var(--line)] pt-3 text-[10.5px] leading-relaxed text-[var(--dim)]">
+          Basic anonymous analytics are used; voice chats are not recorded.
+        </p>
       </div>
     </div>
   )

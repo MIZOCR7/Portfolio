@@ -290,6 +290,26 @@ button {
   }
 }
 
+/* the love app: warm paper, quiet arrivals */
+.love-serif {
+  font-family: "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", "Times New Roman", serif;
+}
+
+@keyframes love-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.love-rise {
+  animation: love-rise 0.9s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
 /* macOS cursors (Tahoe set, MIT — see public/cursors/LICENSE.txt)
    Every interactive state gets a custom pointer, including drag, resize and
    disabled states, so the browser never falls back to its stock arrow. */

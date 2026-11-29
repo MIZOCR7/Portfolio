@@ -1,4 +1,5 @@
 {
+  "rewrites": [{ "source": "/admin/love", "destination": "/api/love/admin" }],
   "headers": [
     {
       "source": "/(.*)",
@@ -12,6 +13,10 @@
           "value": "camera=(), microphone=(self), geolocation=(), browsing-topics=()"
         }
       ]
+    },
+    {
+      "source": "/api/love/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }]
     },
     {
       "source": "/images/(.*)",

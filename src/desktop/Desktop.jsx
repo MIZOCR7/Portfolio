@@ -31,6 +31,7 @@ import Resume from '../apps/Resume'
 import Terminal from '../apps/Terminal'
 import Viewer from '../apps/Viewer'
 import Shortcuts from '../apps/Shortcuts'
+import { trackApp, trackVisit } from '../lib/analytics'
 
 const MENU_H = 30
 
@@ -90,6 +91,10 @@ export default function Desktop() {
   }, [windows])
 
   const clock = useClock(CONFIG.site.timezone)
+
+  useEffect(() => {
+    trackVisit()
+  }, [])
   const wallpaper = CONFIG.wallpapers.find(w => w.id === wallpaperId) || CONFIG.wallpapers[0]
 
   useEffect(() => {
@@ -167,6 +172,7 @@ export default function Desktop() {
     (app, data) => {
       const conf = appWindows[app]
       if (!conf) return
+      trackApp(app)
       // One browser-history entry represents "inside the desktop". Opening the
       // first window adds it; mobile/browser Back then closes a window instead
       // of navigating away from the portfolio.
@@ -477,7 +483,7 @@ export default function Desktop() {
     if (win.app === 'clock') return <Clock />
     if (win.app === 'calculator') return <Calculator />
     if (win.app === 'youtube') return <YouTube />
-    if (win.app === 'love') return <Love />
+    if (win.app === 'love') return <Love onOpenFolder={id => open('folder', id)} />
     if (win.app === 'social') return <Social onLink={openLink} />
     if (win.app === 'contact') return <Contact onCopy={notify} />
     if (win.app === 'resume') return <Resume />
