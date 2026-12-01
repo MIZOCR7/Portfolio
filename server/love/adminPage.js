@@ -105,6 +105,29 @@ export function adminPage() {
     try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return iso; }
   }
 
+  function whereText(r) {
+    if (r.place) return r.place;
+    return [r.city, r.region, r.country].filter(function (v) { return v && v !== 'unknown'; }).join(', ') || '—';
+  }
+
+  /* A precise fix carries coordinates, so the row gets a map link and the
+     accuracy in metres; the coarser IP city is shown as it always was. */
+  function whereCell(tr, r) {
+    var td = cell(tr, whereText(r), 'dim');
+    if (r.lat != null && r.lng != null) {
+      var link = document.createElement('a');
+      link.href = 'https://www.google.com/maps?q=' + encodeURIComponent(Number(r.lat) + ',' + Number(r.lng));
+      link.target = '_blank';
+      link.rel = 'noreferrer noopener';
+      link.textContent = ' · map';
+      link.style.color = '#d9b48a';
+      link.style.textDecoration = 'none';
+      if (r.accuracy != null) link.title = 'accurate to about ' + r.accuracy + ' m';
+      td.appendChild(link);
+    }
+    return td;
+  }
+
   function paint(data) {
     $('login').classList.add('hide');
     $('dash').classList.remove('hide');
@@ -132,7 +155,7 @@ export function adminPage() {
       cell(tr, r.normalized, 'dim');
       cell(tr, r.decision, r.decision);
       cell(tr, Math.round((r.confidence || 0) * 100) + '%');
-      cell(tr, [r.city, r.country].filter(function (v) { return v && v !== 'unknown'; }).join(', ') || '—', 'dim');
+      whereCell(tr, r);
       cell(tr, r.device, 'dim');
       cell(tr, r.judge || '—', 'dim');
     });
@@ -145,7 +168,7 @@ export function adminPage() {
     table('visits', ['When', 'Event', 'Where', 'Device', 'Visitor'], feed, function (tr, r) {
       cell(tr, when(r.at), 'dim');
       cell(tr, r.kind);
-      cell(tr, [r.city, r.country].filter(function (v) { return v && v !== 'unknown'; }).join(', ') || '—', 'dim');
+      whereCell(tr, r);
       cell(tr, r.device, 'dim');
       cell(tr, String(r.visitorId || '').slice(0, 8), 'dim');
     });

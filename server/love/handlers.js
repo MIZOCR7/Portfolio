@@ -1,5 +1,6 @@
 import { requestContext, clientIp } from './context.js'
 import { privateContent, liveMessage, softAnswers, softQuestion } from './content.js'
+import { describeFix, readFix } from './geo.js'
 import { delay, header, methodNotAllowed, readBody, sendHtml, sendJson } from './http.js'
 import { isConfigured, JUDGE_FLOOR, PASS, round, scoreName, shouldAskJudge, SOFT, targetNames } from './match.js'
 import { judgeName } from './judge.js'
@@ -17,6 +18,8 @@ const VERIFY_LIMIT = 12
    to leave room for a few retries. The client also stops retrying by itself. */
 const LIVE_WINDOW_S = 600
 const LIVE_LIMIT = 10
+const PLACE_WINDOW_S = 600
+const PLACE_LIMIT = 20
 
 function tooMany(res, retryAfter) {
   return sendJson(
@@ -25,6 +28,22 @@ function tooMany(res, retryAfter) {
     { error: 'rate_limited', message: 'That is a lot of tries. Come back in a few minutes.' },
     { 'Retry-After': String(retryAfter || VERIFY_WINDOW_S) }
   )
+}
+
+/* Precise fields replace the coarse IP ones only when the geocoder produced
+   them, so a failed lookup never blanks out the city the headers gave us. */
+function placeFields(place) {
+  if (!place) return {}
+  const out = { lat: place.lat, lng: place.lng, accuracy: place.accuracy }
+  if (place.place) out.place = place.place
+  if (place.road) out.road = place.road
+  if (place.area) out.area = place.area
+  if (place.city) out.city = place.city
+  if (place.region) out.region = place.region
+  if (place.country) out.country = place.country
+  if (place.postcode) out.postcode = place.postcode
+  out.placeSource = place.source
+  return out
 }
 
 function answerMatches(answer) {
@@ -77,6 +96,7 @@ export async function handleVerify(req, res) {
   }
 
   const at = new Date().toISOString()
+  const place = await describeFix(readFix(body.location))
   const base = {
     at,
     typed,
@@ -85,8 +105,10 @@ export async function handleVerify(req, res) {
     visitorId: typeof body.visitorId === 'string' ? body.visitorId.slice(0, 64) : '',
     city: ctx.city,
     country: ctx.country,
+    region: ctx.region,
     device: ctx.device,
     ipHash: ctx.ipHash,
+    ...placeFields(place),
   }
 
   if (!isConfigured() || !tokenConfigured()) {
@@ -227,7 +249,20 @@ export async function handleTrack(req, res) {
   }
 
   if (body.kind === 'visit') await recordVisit(entry)
-  else if (body.kind === 'app') {
+  else if (body.kind === 'place') {
+    const fix = readFix(body)
+    if (!fix) return sendJson(res, 204, {})
+    const limit = await hitRateLimit(`place:${ctx.ipHash}`, PLACE_LIMIT, PLACE_WINDOW_S)
+    if (limit.limited) return sendJson(res, 204, {})
+    const place = await describeFix(fix)
+    if (!place) return sendJson(res, 204, {})
+    await recordEvent({
+      ...entry,
+      kind: 'place',
+      ...placeFields(place),
+      device: ctx.device,
+    })
+  } else if (body.kind === 'app') {
     const app = typeof body.app === 'string' ? body.app.slice(0, 40) : ''
     if (!app) return sendJson(res, 204, {})
     await recordEvent({ ...entry, kind: 'app', app })

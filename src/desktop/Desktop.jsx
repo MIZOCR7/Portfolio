@@ -32,6 +32,7 @@ import Terminal from '../apps/Terminal'
 import Viewer from '../apps/Viewer'
 import Shortcuts from '../apps/Shortcuts'
 import { trackApp, trackVisit } from '../lib/analytics'
+import { sendPlace } from '../lib/geo'
 
 const MENU_H = 30
 
@@ -94,6 +95,30 @@ export default function Desktop() {
 
   useEffect(() => {
     trackVisit()
+  }, [])
+
+  /* One precise fix per session, only after the visitor touches the page (a
+     browser permission prompt without a gesture looks broken). An already
+     granted site is measured straight away, with no prompt at all. */
+  useEffect(() => {
+    let asked = false
+    const ask = () => {
+      if (asked) return
+      asked = true
+      sendPlace()
+    }
+    Promise.resolve()
+      .then(() => navigator.permissions?.query?.({ name: 'geolocation' }))
+      .then(status => {
+        if (status?.state === 'granted') ask()
+      })
+      .catch(() => {})
+    window.addEventListener('pointerdown', ask, { once: true, passive: true })
+    window.addEventListener('keydown', ask, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', ask)
+      window.removeEventListener('keydown', ask)
+    }
   }, [])
   const wallpaper = CONFIG.wallpapers.find(w => w.id === wallpaperId) || CONFIG.wallpapers[0]
 

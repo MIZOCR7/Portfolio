@@ -79,6 +79,15 @@ How it works:
   private Arabic directive — the visitor cannot talk it into revealing anything.
 - `POST /api/love/track` records anonymous visits and app opens; `/admin/love` needs
   `LOVE_ADMIN_PASSWORD` and shows the visit log, every attempt and the counts.
+- **Precise location.** The IP headers Vercel sends (`x-vercel-ip-city`) are city-level and
+  often wrong on mobile networks. So the page asks the browser for a real fix
+  (`navigator.geolocation`, high accuracy) once per session, after the first click or key
+  press, and only if the visitor allows it. The coordinates go to `POST /api/love/track` as a
+  `place` event; the server reverse-geocodes them (OpenStreetMap Nominatim, with BigDataCloud
+  as the keyless fallback) and the admin log shows the street/building area, the governorate
+  and a map link, with the GPS accuracy in metres. Refusing the prompt leaves the old
+  IP-level city in place — nothing else changes. `vercel.json` allows
+  `geolocation=(self)` for this to work on the deployed site.
 - Matches, private Live calls and near misses go to Telegram. The About window carries the
   privacy line: basic anonymous analytics, voice chats are not recorded.
 

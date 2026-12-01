@@ -1,4 +1,5 @@
 import { getVisitorId } from './analytics'
+import { cachedFix } from './geo'
 
 const BASE = '/api/love'
 
@@ -20,7 +21,15 @@ export async function verifyName(name, { answer = '', channel = 'page' } = {}) {
   const res = await fetch(`${BASE}/verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ name, answer, channel, visitorId: getVisitorId() }),
+    body: JSON.stringify({
+      name,
+      answer,
+      channel,
+      visitorId: getVisitorId(),
+      /* Only present when the browser already granted a precise fix; the
+         server falls back to the IP city on its own otherwise. */
+      location: cachedFix(),
+    }),
   })
   const data = await readJson(res)
   if (!res.ok) throw failure(data, 'The name could not be checked right now.')
