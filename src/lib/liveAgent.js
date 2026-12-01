@@ -74,19 +74,9 @@ function rms(analyser, buffer) {
 }
 
 export class LiveSession {
-  constructor({
-    onEvent = () => {},
-    onLevel = () => {},
-    endpoint = ENDPOINT,
-    headers = {},
-    opening = '',
-  } = {}) {
+  constructor({ onEvent = () => {}, onLevel = () => {} } = {}) {
     this.onEvent = onEvent
     this.onLevel = onLevel
-    this.endpoint = endpoint
-    this.headers = headers || {}
-    this.opening = typeof opening === 'string' ? opening.trim() : ''
-    this.opened = false
     this.ws = null
     this.stream = null
     this.ctx = null
@@ -157,9 +147,9 @@ export class LiveSession {
 
     let token
     try {
-      const res = await fetch(this.endpoint, {
+      const res = await fetch(ENDPOINT, {
         method: 'POST',
-        headers: { Accept: 'application/json', ...this.headers },
+        headers: { Accept: 'application/json' },
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) {
@@ -253,21 +243,10 @@ export class LiveSession {
         this.ready = true
         this.ctx?.resume().catch(() => {})
         this.onEvent({ type: 'ready', model: this.model, voice: this.voice || null })
-        /* A native-audio model only speaks on its own when proactive audio is
-           on; if the deployment fell back to a setup without it, the call
-           would sit silent. Sending the first turn guarantees the opening. */
-        if (this.opening && !this.opened) {
-          this.opened = true
-          this.sendClientTurn(this.opening)
-        }
         return
       }
       if (message.goAway) {
         this.onEvent({ type: 'ending' })
-        return
-      }
-      if (message.toolCall) {
-        this.onEvent({ type: 'tool-call', calls: message.toolCall.functionCalls || [] })
         return
       }
       if (message.serverContent) this.handleContent(message.serverContent)
@@ -345,28 +324,6 @@ export class LiveSession {
     }
     this.sources.clear()
     this.nextStart = 0
-  }
-
-  sendClientTurn(text) {
-    const clean = typeof text === 'string' ? text.trim() : ''
-    if (!clean) return false
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false
-    this.ws.send(
-      JSON.stringify({
-        clientContent: {
-          turns: [{ role: 'user', parts: [{ text: clean.slice(0, 2000) }] }],
-          turnComplete: true,
-        },
-      })
-    )
-    return true
-  }
-
-  sendToolResponses(responses) {
-    if (!Array.isArray(responses) || !responses.length) return false
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false
-    this.ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }))
-    return true
   }
 
   sendText(text) {

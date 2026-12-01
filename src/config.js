@@ -968,7 +968,7 @@ export const appWindows = {
   clock: { title: 'Clock', w: 760, h: 620 },
   calculator: { title: 'Calculator', w: 380, h: 580 },
   youtube: { title: 'YouTube', w: 1040, h: 700 },
-  love: { title: 'Love', w: 640, h: 640 },
+  love: { title: 'Love', w: 560, h: 480 },
   social: { title: 'Social', w: 780, h: 560 },
   contact: { title: 'Mail', w: 720, h: 580 },
   resume: { title: 'Résumé', w: 780, h: 680 },

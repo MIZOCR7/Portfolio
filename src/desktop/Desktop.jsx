@@ -31,8 +31,6 @@ import Resume from '../apps/Resume'
 import Terminal from '../apps/Terminal'
 import Viewer from '../apps/Viewer'
 import Shortcuts from '../apps/Shortcuts'
-import { trackApp, trackVisit } from '../lib/analytics'
-import { sendPlace } from '../lib/geo'
 
 const MENU_H = 30
 
@@ -92,34 +90,6 @@ export default function Desktop() {
   }, [windows])
 
   const clock = useClock(CONFIG.site.timezone)
-
-  useEffect(() => {
-    trackVisit()
-  }, [])
-
-  /* One precise fix per session, only after the visitor touches the page (a
-     browser permission prompt without a gesture looks broken). An already
-     granted site is measured straight away, with no prompt at all. */
-  useEffect(() => {
-    let asked = false
-    const ask = () => {
-      if (asked) return
-      asked = true
-      sendPlace()
-    }
-    Promise.resolve()
-      .then(() => navigator.permissions?.query?.({ name: 'geolocation' }))
-      .then(status => {
-        if (status?.state === 'granted') ask()
-      })
-      .catch(() => {})
-    window.addEventListener('pointerdown', ask, { once: true, passive: true })
-    window.addEventListener('keydown', ask, { once: true })
-    return () => {
-      window.removeEventListener('pointerdown', ask)
-      window.removeEventListener('keydown', ask)
-    }
-  }, [])
   const wallpaper = CONFIG.wallpapers.find(w => w.id === wallpaperId) || CONFIG.wallpapers[0]
 
   useEffect(() => {
@@ -197,7 +167,6 @@ export default function Desktop() {
     (app, data) => {
       const conf = appWindows[app]
       if (!conf) return
-      trackApp(app)
       // One browser-history entry represents "inside the desktop". Opening the
       // first window adds it; mobile/browser Back then closes a window instead
       // of navigating away from the portfolio.
@@ -508,7 +477,7 @@ export default function Desktop() {
     if (win.app === 'clock') return <Clock />
     if (win.app === 'calculator') return <Calculator />
     if (win.app === 'youtube') return <YouTube />
-    if (win.app === 'love') return <Love onOpenFolder={id => open('folder', id)} />
+    if (win.app === 'love') return <Love />
     if (win.app === 'social') return <Social onLink={openLink} />
     if (win.app === 'contact') return <Contact onCopy={notify} />
     if (win.app === 'resume') return <Resume />
